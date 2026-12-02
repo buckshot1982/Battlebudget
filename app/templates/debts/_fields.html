@@ -1,0 +1,13 @@
+{# Shared debt form fields. `debt` is set on the edit page and missing on the add form. #}
+<div class="col-md-4"><label class="form-label">Debt name</label>
+  <input class="form-control" name="name" required maxlength="80" value="{{ debt.name if debt else '' }}" placeholder="e.g. Military Star Card"></div>
+<div class="col-md-4"><label class="form-label">Balance</label>
+  <input class="form-control" name="balance" inputmode="decimal" value="{{ '%.2f'|format(debt.balance) if debt and debt.balance is not none else '' }}" placeholder="Leave blank if unknown"></div>
+<div class="col-md-4"><label class="form-label">Monthly payment</label>
+  <input class="form-control" name="min_payment" inputmode="decimal" required value="{{ '%.2f'|format(debt.min_payment) if debt else '' }}"></div>
+<div class="col-md-3"><label class="form-label">APR %</label>
+  <input class="form-control" name="apr" inputmode="decimal" value="{{ '%g'|format(debt.apr) if debt and debt.apr else '' }}" placeholder="Blank = 0"></div>
+<div class="col-md-3"><label class="form-label">Due day</label>
+  <input class="form-control" name="due_day" type="number" min="1" max="31" value="{{ debt.due_day if debt and debt.due_day else '' }}"></div>
+<div class="col-md-6"><label class="form-label">Note</label>
+  <input class="form-control" name="note" maxlength="120" value="{{ debt.note if debt and debt.note else '' }}"></div>

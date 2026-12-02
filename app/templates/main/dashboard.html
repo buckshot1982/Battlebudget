@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h3 mb-4">Dashboard</h1>
+<div class="row g-3">
+  <div class="col-12"><div class="card bb-card"><div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div><div class="bb-stat-label">Account balance</div>
+      <div class="bb-stat-value {{ 'text-danger' if register_totals.balance < 0 else 'bb-green-text' }}">{{ dollars(register_totals.balance) }}</div></div>
+    <div class="small">{% for r in register_rows %}
+      <div>{{ r.txn.txn_date.strftime('%b %d') }} &middot; {{ r.txn.description }}
+        <span class="{{ 'bb-green-text' if r.txn.kind == 'deposit' else 'text-danger' }}">{{ '+' if r.txn.kind == 'deposit' else '&minus;'|safe }}{{ dollars(r.txn.amount_cents) }}</span></div>
+    {% else %}<span class="text-muted">No transactions yet.</span>{% endfor %}</div>
+    <a class="btn bb-btn" href="{{ url_for('register.index') }}">Add deposit or debit</a>
+  </div></div></div>
+  <div class="col-md-6"><div class="card bb-card"><div class="card-body">
+    <h2 class="h5">Upcoming paydays</h2>
+    <p class="text-muted mb-2">Current period: {{ 'Mid-month (15th)' if period == 'mid' else 'End-of-month (1st)' }}</p>
+    <ul class="mb-0">{% for d, label in paydays %}<li>{{ d.strftime('%a %b %d, %Y') }}: {{ label }}</li>{% endfor %}</ul>
+  </div></div></div>
+  <div class="col-md-6"><div class="card bb-card"><div class="card-body">
+    <h2 class="h5">Bill reminders</h2>
+    {% for a in alerts %}
+      <div class="alert {{ 'alert-danger' if a.status == 'overdue' else 'alert-warning' }} py-1 mb-1">
+        {{ a.name }} ${{ a.amount }}: {{ 'overdue' if a.status == 'overdue' else 'due in ' ~ a.days_left ~ ' day(s)' }}
+      </div>
+    {% else %}<p class="mb-0">No bills due soon.</p>{% endfor %}
+  </div></div></div>
+  <div class="col-md-6"><div class="card bb-card"><div class="card-body">
+    <h2 class="h5">Debt payoff <span class="badge bb-badge">{{ current_user.payoff_method|capitalize }}</span></h2>
+    {% if payoff and payoff.months %}
+      <p class="mb-1">Debt free in <strong>{{ payoff.months }} months</strong> ({{ month_to_date(payoff.months).strftime('%B %Y') }}).</p>
+      <p class="mb-2">Current target: <strong>{{ payoff.target }}</strong>, paid off {{ month_to_date(payoff.payoff_month(payoff.target)).strftime('%b %Y') }}.</p>
+      <div class="bb-ribbons">
+        {% for name in payoff.order %}<span class="bb-ribbon {{ 'bb-ribbon-target' if name == payoff.target else '' }}" title="{{ name }}">{{ name }}</span>{% endfor %}
+      </div>
+    {% elif payoff %}<p class="mb-0">Debt free!</p>
+    {% else %}<p class="mb-0">No debts entered.</p>{% endif %}
+    <a class="small" href="{{ url_for('debts.index') }}">Open debt plan</a>
+  </div></div></div>
+  <div class="col-md-6"><div class="card bb-card"><div class="card-body">
+    <h2 class="h5">Savings and TSP goals</h2>
+    {% for g, pct in goals %}
+      <div class="mb-2">{{ g.name }}<div class="progress"><div class="progress-bar bb-progress" style="width: {{ pct }}%">{{ pct }}%</div></div></div>
+    {% else %}<p class="mb-0">No goals yet.</p>{% endfor %}
+  </div></div></div>
+</div>
+{% endblock %}

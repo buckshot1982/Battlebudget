@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ debt.name }} | BattleBudget{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Edit debt</h1>
+<div class="card bb-card"><div class="card-body">
+  <form method="post" class="row g-2">
+    {% include "debts/_fields.html" %}
+    <div class="col-12">
+      <button class="btn bb-btn">Save</button>
+      <a class="btn btn-outline-secondary" href="{{ url_for('debts.index') }}">Cancel</a>
+    </div>
+  </form>
+  <p class="small text-muted mt-3 mb-0">Update the balance each month from your statement. Set it to 0 when the debt is paid off.</p>
+</div></div>
+{% endblock %}

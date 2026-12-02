@@ -1,0 +1,25 @@
+/* BattleBudget Army color scheme */
+:root { --bb-black: #1A1A1A; --bb-gold: #C5B358; --bb-green: #4B5320; }
+.bb-nav { background: var(--bb-black); }
+.bb-nav .nav-link { color: #fff; }
+.bb-nav .nav-link:hover { color: var(--bb-gold); }
+.bb-brand { color: var(--bb-gold) !important; font-weight: 700; }
+.bb-btn { background: var(--bb-green); color: #fff; }
+.bb-btn:hover { background: var(--bb-gold); color: var(--bb-black); }
+.bb-card { border-top: 4px solid var(--bb-gold); }
+.bb-progress { background: var(--bb-green); }
+
+/* Debt plan */
+.bb-stat { border-left: 4px solid var(--bb-gold); }
+.bb-stat-label { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: #6c757d; }
+.bb-stat-value { font-size: 1.5rem; font-weight: 700; }
+.bb-green-text { color: var(--bb-green); }
+.bb-target { background: var(--bb-gold); color: var(--bb-black); border: 0; }
+.bb-target .bb-stat-label { color: var(--bb-black); }
+.bb-badge { background: var(--bb-green); color: #fff; font-weight: 500; }
+.bb-row-target > td { background: #f6f0d4; font-weight: 600; }
+.bb-row-done > td { color: var(--bb-green); }
+.bb-ribbons { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.bb-ribbon { font-size: .75rem; padding: 2px 8px; border-radius: 10px; background: #eee; }
+.bb-ribbon-target { background: var(--bb-gold); color: var(--bb-black); font-weight: 600; }
+details > summary { cursor: pointer; }

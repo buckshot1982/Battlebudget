@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Register | BattleBudget{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-4">
+  <h1 class="h3 mb-3">Create account</h1>
+  <form method="post">
+    <input class="form-control mb-2" name="username" placeholder="Username" required>
+    <input class="form-control mb-3" name="password" type="password" placeholder="Password (8+ characters)" required>
+    <button class="btn bb-btn w-100">Register</button>
+  </form>
+</div></div>
+{% endblock %}

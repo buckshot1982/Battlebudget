@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h3">Bills</h1>
+<table class="table"><thead><tr><th>Name</th><th>Amount</th><th>Due day</th><th>Paid</th></tr></thead>
+<tbody>{% for b in bills %}<tr><td>{{ b.name }}</td><td>${{ b.amount }}</td><td>{{ b.due_day }}</td><td>{{ 'Yes' if b.is_paid else 'No' }}</td></tr>
+{% else %}<tr><td colspan="4">No bills yet. Add form coming in Week 3.</td></tr>{% endfor %}</tbody></table>
+{% endblock %}

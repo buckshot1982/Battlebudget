@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Register | BattleBudget{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Account register</h1>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="card bb-stat h-100"><div class="card-body">
+    <div class="bb-stat-label">Current balance</div>
+    <div class="bb-stat-value {{ 'text-danger' if totals.balance < 0 else 'bb-green-text' }}" id="balance">{{ dollars(totals.balance) }}</div>
+  </div></div></div>
+  <div class="col-md-4"><div class="card bb-stat h-100"><div class="card-body">
+    <div class="bb-stat-label">Total deposits</div><div class="bb-stat-value">{{ dollars(totals.deposits) }}</div>
+  </div></div></div>
+  <div class="col-md-4"><div class="card bb-stat h-100"><div class="card-body">
+    <div class="bb-stat-label">Total debits</div><div class="bb-stat-value">{{ dollars(totals.debits) }}</div>
+  </div></div></div>
+</div>
+
+<div class="card bb-card mb-3"><div class="card-body">
+  <h2 class="h5">Add a transaction</h2>
+  <form method="post" action="{{ url_for('register.add') }}" class="row g-2 align-items-end">
+    <div class="col-12">
+      <div class="btn-group" role="group" aria-label="Transaction type">
+        <input type="radio" class="btn-check" name="kind" id="kind-deposit" value="deposit" checked>
+        <label class="btn btn-outline-success" for="kind-deposit">+ Deposit</label>
+        <input type="radio" class="btn-check" name="kind" id="kind-debit" value="debit">
+        <label class="btn btn-outline-danger" for="kind-debit">&minus; Debit</label>
+      </div>
+    </div>
+    <div class="col-md-2"><label class="form-label" for="amount">Amount</label>
+      <div class="input-group"><span class="input-group-text">$</span>
+        <input class="form-control" id="amount" name="amount" inputmode="decimal" placeholder="0.00" required></div></div>
+    <div class="col-md-4"><label class="form-label" for="description">Description</label>
+      <input class="form-control" id="description" name="description" maxlength="80" placeholder="e.g. Mid-month pay" required></div>
+    <div class="col-md-2"><label class="form-label" for="category">Category</label>
+      <select class="form-select" id="category" name="category">
+        {% for c in categories %}<option>{{ c }}</option>{% endfor %}
+      </select></div>
+    <div class="col-md-2"><label class="form-label" for="txn_date">Date</label>
+      <input class="form-control" type="date" id="txn_date" name="txn_date" value="{{ today }}"></div>
+    <div class="col-md-2"><button class="btn bb-btn w-100">Save</button></div>
+  </form>
+</div></div>
+
+<div class="card bb-card"><div class="card-body">
+  <h2 class="h5">Transactions</h2>
+  <div class="table-responsive">
+  <table class="table align-middle mb-0">
+    <thead><tr><th>Date</th><th>Description</th><th>Category</th>
+      <th class="text-end">Deposit</th><th class="text-end">Debit</th><th class="text-end">Balance</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td>{{ r.txn.txn_date.strftime('%b %d, %Y') }}</td>
+        <td>{{ r.txn.description }}</td>
+        <td>{{ r.txn.category or '' }}</td>
+        <td class="text-end bb-green-text">{{ dollars(r.txn.amount_cents) if r.txn.kind == 'deposit' else '' }}</td>
+        <td class="text-end text-danger">{{ dollars(r.txn.amount_cents) if r.txn.kind == 'debit' else '' }}</td>
+        <td class="text-end fw-semibold {{ 'text-danger' if r.balance_cents < 0 else '' }}">{{ dollars(r.balance_cents) }}</td>
+        <td class="text-end">
+          <form method="post" action="{{ url_for('register.delete', txn_id=r.txn.id) }}" class="d-inline"
+                onsubmit='return confirm({{ ("Delete " ~ r.txn.description ~ "?") | tojson }});'>
+            <button class="btn btn-sm btn-outline-danger">Delete</button></form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="text-muted">No transactions yet. Add a deposit to get started.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div></div>
+{% endblock %}

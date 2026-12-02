@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Debts | BattleBudget{% endblock %}
+{% block content %}
+{% set method_name = 'Snowball' if current_user.payoff_method == 'snowball' else 'Avalanche' %}
+<h1 class="h3 mb-3">Debt payoff plan</h1>
+
+{# ---------- Settings: method + extra $ ---------- #}
+<div class="card bb-card mb-3"><div class="card-body">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-5">
+      <div class="form-label fw-semibold">Payoff method</div>
+      <form method="post" action="{{ url_for('debts.settings') }}" class="btn-group" role="group">
+        {% for m, label, tip in [('snowball', 'Snowball', 'Smallest balance first'), ('avalanche', 'Avalanche', 'Highest APR first')] %}
+          <button name="payoff_method" value="{{ m }}" title="{{ tip }}"
+                  class="btn {{ 'bb-btn' if current_user.payoff_method == m else 'btn-outline-secondary' }}">{{ label }}</button>
+        {% endfor %}
+      </form>
+      <div class="form-text">{{ 'Smallest balance first for quick wins.' if current_user.payoff_method == 'snowball' else 'Highest APR first to pay the least interest.' }}</div>
+    </div>
+    <div class="col-md-7">
+      <form method="post" action="{{ url_for('debts.settings') }}" class="row g-2 align-items-end">
+        <div class="col-auto">
+          <label class="form-label fw-semibold" for="extra_payment">Extra $ per month</label>
+          <div class="input-group"><span class="input-group-text">$</span>
+            <input class="form-control" id="extra_payment" name="extra_payment" inputmode="decimal"
+                   value="{{ '%.2f'|format(current_user.extra_payment or 0) }}"></div>
+        </div>
+        <div class="col-auto"><button class="btn bb-btn">Save</button></div>
+      </form>
+      <div class="form-text">On top of your minimums. When a debt is paid off, its payment rolls into the next one.</div>
+    </div>
+  </div>
+</div></div>
+
+{# ---------- Summary numbers ---------- #}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card bb-stat h-100"><div class="card-body">
+    <div class="bb-stat-label">Total debt</div><div class="bb-stat-value text-danger">${{ '{:,.2f}'.format(total) }}</div>
+  </div></div></div>
+  <div class="col-6 col-lg-3"><div class="card bb-stat h-100"><div class="card-body">
+    <div class="bb-stat-label">Monthly debt budget</div>
+    <div class="bb-stat-value">${{ '{:,.2f}'.format(total_min + (current_user.extra_payment or 0)) }}</div>
+    <div class="small text-muted">${{ '{:,.2f}'.format(total_min) }} minimums + ${{ '{:,.2f}'.format(current_user.extra_payment or 0) }} extra</div>
+  </div></div></div>
+  <div class="col-6 col-lg-3"><div class="card bb-stat h-100"><div class="card-body">
+    <div class="bb-stat-label">Debt-free in</div>
+    {% if plan and plan.months %}
+      <div class="bb-stat-value bb-green-text">{{ plan.months }} months</div>
+      <div class="small text-muted">{{ month_to_date(plan.months).strftime('%B %Y') }}</div>
+    {% elif plan %}<div class="bb-stat-value bb-green-text">Debt free!</div>
+    {% else %}<div class="bb-stat-value text-muted">&mdash;</div>{% endif %}
+  </div></div></div>
+  <div class="col-6 col-lg-3"><div class="card bb-stat h-100"><div class="card-body">
+    <div class="bb-stat-label">Interest you'll pay</div>
+    <div class="bb-stat-value">{% if plan %}${{ '{:,.2f}'.format(plan.total_interest) }}{% else %}&mdash;{% endif %}</div>
+    {% if min_plan %}<div class="small bb-green-text">Saves ${{ '{:,.2f}'.format(min_plan.total_interest - plan.total_interest) }} and {{ min_plan.months - plan.months }} months vs. minimums only</div>{% endif %}
+  </div></div></div>
+</div>
+
+{# ---------- Current target ---------- #}
+{% if plan and plan.target %}
+  {% set t = (debts | selectattr('name', 'equalto', plan.target) | first) %}
+  <div class="card bb-target mb-3"><div class="card-body">
+    <div class="bb-stat-label">Current target</div>
+    <div class="h4 mb-1">{{ t.name }}</div>
+    <div>${{ '{:,.2f}'.format(t.balance) }} left at {{ '%g'|format(t.apr or 0) }}% APR.
+      Pay the ${{ '{:,.2f}'.format(t.min_payment) }} minimum plus ${{ '{:,.2f}'.format(plan.schedule[0].payments[t.name] - t.min_payment if plan.schedule else 0) }} extra this month until it's gone
+      (paid off {{ month_to_date(plan.payoff_month(t.name)).strftime('%b %Y') }}).</div>
+  </div></div>
+{% endif %}
+
+{% if other_plan and plan and plan.months %}
+  {% set diff = other_plan.total_interest - plan.total_interest %}
+  <p class="small text-muted mb-3">
+    Compared with {{ 'avalanche' if current_user.payoff_method == 'snowball' else 'snowball' }}:
+    {{ other_plan.months }} months and ${{ '{:,.2f}'.format(other_plan.total_interest) }} interest
+    ({% if diff > 0 %}{{ method_name }} saves ${{ '{:,.2f}'.format(diff) }}{% elif diff < 0 %}{{ method_name }} costs ${{ '{:,.2f}'.format(-diff) }} more{% else %}same interest{% endif %}).
+  </p>
+{% endif %}
+
+{# ---------- Payoff order ---------- #}
+<div class="card bb-card mb-3"><div class="card-body">
+  <h2 class="h5">Payoff order <span class="badge bb-badge">{{ method_name }}</span></h2>
+  <div class="table-responsive">
+  <table class="table align-middle mb-0">
+    <thead><tr><th>#</th><th>Debt</th><th class="text-end">Balance</th><th class="text-end">APR</th>
+      <th class="text-end">Payment</th><th>Due</th><th>Paid off</th><th style="width:14%">Progress</th><th></th></tr></thead>
+    <tbody>
+    {% for d in debts %}
+      {% set is_target = plan and plan.target == d.name %}
+      <tr class="{{ 'bb-row-target' if is_target else ('bb-row-done' if d.is_paid_off else '') }}">
+        <td>{% if d.is_paid_off %}&#10003;{% elif d.balance is none %}?{% else %}{{ plan.order.index(d.name) + 1 if plan and d.name in plan.order else '' }}{% endif %}</td>
+        <td>{{ d.name }}{% if d.note %}<div class="small text-muted">{{ d.note }}</div>{% endif %}</td>
+        <td class="text-end">{% if d.balance is none %}<span class="text-muted">unknown</span>{% else %}${{ '{:,.2f}'.format(d.balance) }}{% endif %}</td>
+        <td class="text-end">{{ '%g'|format(d.apr or 0) }}%</td>
+        <td class="text-end">${{ '{:,.2f}'.format(d.min_payment) }}</td>
+        <td>{{ d.due_day or '' }}</td>
+        <td>{% if d.is_paid_off %}Done{% elif plan and plan.payoff_month(d.name) %}{{ month_to_date(plan.payoff_month(d.name)).strftime('%b %Y') }}{% else %}&mdash;{% endif %}</td>
+        <td>{% if d.percent_paid is not none %}
+          <div class="progress" title="{{ d.percent_paid }}% paid"><div class="progress-bar bb-progress" style="width: {{ d.percent_paid }}%">{{ d.percent_paid }}%</div></div>
+        {% endif %}</td>
+        <td class="text-nowrap text-end">
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('debts.edit', debt_id=d.id) }}">Edit</a>
+          <form method="post" action="{{ url_for('debts.delete', debt_id=d.id) }}" class="d-inline"
+                onsubmit='return confirm({{ ("Delete " ~ d.name ~ "?") | tojson }});'><button class="btn btn-sm btn-outline-danger">Delete</button></form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="9" class="text-muted">No debts yet. Add one below.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if plan and plan.unknown %}<p class="small text-muted mt-2 mb-0">Left out of the plan until a balance is entered: {{ plan.unknown | join(', ') }}.</p>{% endif %}
+</div></div>
+
+{# ---------- Add a debt ---------- #}
+<div class="card bb-card mb-3"><div class="card-body">
+  <h2 class="h5">Add a debt</h2>
+  <form method="post" action="{{ url_for('debts.add') }}" class="row g-2">
+    {% include "debts/_fields.html" %}
+    <div class="col-12"><button class="btn bb-btn">Add debt</button></div>
+  </form>
+</div></div>
+
+{# ---------- Month by month ---------- #}
+{% if plan and plan.schedule %}
+<details class="card bb-card mb-3"><summary class="card-body h5 mb-0">Month-by-month plan ({{ plan.months }} months)</summary>
+  <div class="card-body pt-0 table-responsive">
+  <table class="table table-sm mb-0">
+    <thead><tr><th>Month</th><th>Extra goes to</th><th class="text-end">Paid</th><th class="text-end">Interest</th><th class="text-end">Still owed</th><th>Paid off</th></tr></thead>
+    <tbody>
+    {% for row in plan.schedule %}
+      <tr>
+        <td>{{ month_to_date(row.month).strftime('%b %Y') }}</td>
+        <td>{{ row.target or '' }}</td>
+        <td class="text-end">${{ '{:,.2f}'.format(row.paid) }}</td>
+        <td class="text-end">${{ '{:,.2f}'.format(row.interest) }}</td>
+        <td class="text-end">${{ '{:,.2f}'.format(row.remaining) }}</td>
+        <td>{% for name, m in plan.payoff_order if m == row.month %}<span class="badge bb-badge me-1">{{ name }}</span>{% endfor %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</details>
+{% endif %}
+{% endblock %}

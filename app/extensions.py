@@ -1,0 +1,7 @@
+"""Shared Flask extensions, created once and bound in create_app()."""
+from flask_login import LoginManager
+from flask_sqlalchemy import SQLAlchemy
+
+db = SQLAlchemy()
+login_manager = LoginManager()
+login_manager.login_view = "auth.login"
